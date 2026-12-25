@@ -1,0 +1,250 @@
+/* ------------------------------------------------------------------
+   COLORI: nascono tutti da un solo viola, #3b369e.
+   - stesso viola, più chiaro o più scuro: fondi, testi, linee, squadra A
+   - viola girato di 75 gradi verso il verde sul cerchio dei colori: squadra B (petrolio)
+   - viola girato di 180 gradi, il suo opposto: l'accento giallo
+   Per cambiare l'aspetto dell'app basta modificare questo blocco.
+   ------------------------------------------------------------------ */
+:root {
+  color-scheme: light;
+
+  --viola: #3b369e;           /* colore di partenza: testata e squadra A */
+  --petrolio: #035e65;        /* squadra B */
+  --giallo: #fadf4e;          /* accento: calcolo, conguaglio, errori */
+  --giallo-chiaro: #fff5c0;   /* caselle da correggere */
+
+  --viola-chiaro: #a7b0fd;    /* freccia della squadra A */
+  --petrolio-chiaro: #5dd9e4; /* freccia della squadra B */
+  --viola-tenue: #dfe3fc;     /* fondo della squadra A */
+  --petrolio-tenue: #ceeff2;  /* fondo della squadra B */
+
+  --fondo: #f5f6fd;
+  --testo: #191b3b;
+  --grigio: #575b7a;          /* testi secondari */
+  --bordo: #6b709d;           /* contorno delle caselle */
+  --linea: #c5c9e2;
+
+  --notte: #141143;           /* riquadri del risultato */
+  --notte-scura: #090826;
+  --notte-linea: #3e4272;
+  --entra: #68efaf;           /* numeri a favore, su fondo scuro */
+  --esce: #fb9797;            /* numeri contro, su fondo scuro */
+  --verde-scuro: #03663e;     /* numeri a favore, su fondo chiaro */
+  --rosso-scuro: #a9131f;     /* numeri contro, su fondo chiaro */
+
+  --tondo: ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+* { box-sizing: border-box; min-width: 0; }
+
+body {
+  margin: 0;
+  background: var(--fondo);
+  color: var(--testo);
+  font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+h1, h2, h3, h4, p { margin: 0; }
+h1, h2, .giudizio, .frase, .cambio strong { font-family: var(--tondo); font-weight: 800; line-height: 1.1; letter-spacing: -0.02em; }
+h1, h2, .giudizio { text-wrap: balance; }
+h1 { font-size: clamp(36px, 10.5vw, 60px); }
+h2 { font-size: 28px; }
+h3 { font-size: 18px; }
+h4 { font-size: 16px; }
+.nota { font-size: 14px; color: var(--grigio); }
+
+/* Ogni fascia arriva ai bordi dello schermo, il contenuto resta allineato */
+.testata, .lega, .azione, #risultato, footer {
+  padding-inline: max(16px, calc((100% - 1080px) / 2));
+}
+
+/* ---------- Testata ---------- */
+.testata { background: var(--viola); color: #fff; padding-block: 24px 22px; display: grid; gap: 14px; }
+.testata p { max-width: 56ch; }
+.testata .nota { color: #fff; }
+.frecce { width: 170px; height: auto; display: block; }
+.frecce .va { stroke: var(--viola-chiaro); }
+.frecce .viene { stroke: var(--petrolio-chiaro); }
+.pulsanti { display: flex; flex-wrap: wrap; gap: 10px; }
+
+/* ---------- Pulsanti ---------- */
+button, .bottone {
+  min-height: 48px;
+  padding: 10px 18px;
+  border-radius: 24px;
+  border: 2px solid var(--viola);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.secondario { background: transparent; color: var(--viola); padding-inline: 11px; }
+.testata .secondario { color: #fff; border-color: var(--viola-chiaro); }
+.principale { background: var(--giallo); border-color: var(--giallo); color: var(--testo); width: 100%; font-size: 19px; min-height: 58px; border-radius: 29px; }
+button:active { transform: translateY(1px); }
+
+/* La scelta dei file è un pulsante con dentro la casella vera, invisibile */
+.bottone { display: inline-flex; align-items: center; position: relative; }
+.bottone input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+
+:focus-visible, .bottone:focus-within { outline: 3px solid var(--testo); outline-offset: 2px; box-shadow: 0 0 0 2px #fff; }
+.testata :focus-visible, .azione :focus-visible { outline-color: #fff; box-shadow: none; }
+#risultato:focus { outline: none; box-shadow: none; }
+
+/* ---------- Caselle ---------- */
+.griglia { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 12px; }
+.griglia.tre { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+/* L'etichetta sta sopra e la casella in basso: così le righe restano allineate */
+.campo { display: flex; flex-direction: column; gap: 4px; }
+.campo > span:first-child { font-size: 14px; line-height: 1.3; margin-top: auto; }
+.griglia:has(.errore) .campo > span:first-child { margin-top: 0; }
+
+input, select {
+  width: 100%;
+  min-height: 46px;
+  padding: 8px 10px;
+  border: 1px solid var(--bordo);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--testo);
+  font: inherit;            /* 16px: l'iPhone non ingrandisce la pagina */
+}
+select { padding-inline: 8px 4px; }
+input::placeholder { color: var(--grigio); }
+input[type="date"] { -webkit-appearance: none; appearance: none; }
+
+[aria-invalid] { background: var(--giallo-chiaro); border-color: var(--testo); }
+.errore {
+  background: var(--giallo);
+  color: var(--testo);
+  padding: 4px 8px;
+  border-radius: 6px;
+  font-size: 14px;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- Lega e file ---------- */
+summary { min-height: 50px; padding-block: 13px; cursor: pointer; font-weight: 600; }
+summary::marker { color: var(--viola); }
+.lega[open] { padding-bottom: 24px; }
+.lega + .lega { border-top: 1px solid var(--linea); }
+.lega summary span { font-weight: 400; color: var(--grigio); margin-left: 6px; }
+.lega h3 { margin-top: 22px; }
+.lega .nota { margin: 2px 0 12px; max-width: 70ch; }
+.lega > button { margin-top: 14px; }
+#stato-file { margin: 14px 0 0; padding: 0; list-style: none; font-size: 15px; color: var(--grigio); }
+#stato-file .presente { color: var(--verde-scuro); font-weight: 600; }
+#messaggio-file { margin-top: 8px; font-weight: 600; overflow-wrap: anywhere; }
+#messaggio-file:empty { display: none; }
+
+/* ---------- Squadre ---------- */
+/* "bordo-esterno" allinea le squadre al resto della pagina sugli schermi larghi */
+.squadra-a { --colore: var(--viola); --tenue: var(--viola-tenue); }
+.squadra-b { --colore: var(--petrolio); --tenue: var(--petrolio-tenue); }
+#squadre { display: grid; --bordo-esterno: 16px; }
+.squadra {
+  background: var(--tenue);
+  padding: 0 16px 14px;
+  display: grid;
+  gap: 16px;
+  align-content: start;
+}
+.squadra h2 { background: var(--colore); color: #fff; margin-inline: -16px; padding: 14px 16px; }
+.squadra summary::marker { color: var(--colore); }
+.giocatore { display: grid; gap: 14px; }
+.giocatore h4 { margin-top: 6px; }
+.giocatore h4 + .nota { margin-top: -12px; }
+.bisogni .nota { margin-bottom: 12px; }
+
+/* ---------- Aiuto per pE e pI ---------- */
+.aiuto { background: #fff; border-radius: 12px; padding: 0 12px; }
+.aiuto[open] { padding-bottom: 14px; }
+.aiuto a { color: var(--colore); font-weight: 600; }
+.voce { display: grid; gap: 10px; padding: 14px 0; border-top: 1px solid var(--linea); }
+.voci { margin-top: 14px; }
+.nessuna-voce { margin-top: 12px; }
+.togli-voce { justify-self: start; border: 0; background: none; padding: 0; min-height: 44px; color: var(--colore); text-decoration: underline; }
+.aiuto .secondario { color: var(--colore); border-color: var(--colore); }
+.aiuto[hidden], .aiuto [hidden] { display: none; }
+.avviso-mercato, .esito-voci { margin-top: 12px; }
+.esito-voci { font-weight: 600; }
+.avviso-mercato:empty, .esito-voci:empty { display: none; }
+
+/* ---------- Suggerimenti mentre si scrive il nome ---------- */
+.suggerimenti { margin-top: -10px; background: #fff; border-radius: 8px; overflow: hidden; }
+.suggerimenti button {
+  display: flex; justify-content: space-between; align-items: baseline; gap: 12px;
+  width: 100%; padding: 11px 12px; border: 0; border-radius: 0;
+  background: #fff; color: var(--testo); text-align: left;
+}
+.suggerimenti button + button { border-top: 1px solid var(--linea); }
+.suggerimenti button:hover, .suggerimenti button:focus-visible { background: var(--giallo-chiaro); }
+.suggerimenti button:focus-visible { outline-offset: -3px; box-shadow: none; }
+.suggerimenti small { font-size: 14px; font-weight: 400; color: var(--grigio); text-align: right; }
+.suggerimenti .nota { padding: 11px 12px; }
+.provenienza { margin-top: -8px; }
+.provenienza:empty { display: none; }
+
+/* ---------- Pulsante di calcolo ---------- */
+.azione { background: var(--notte); color: #fff; padding-block: 20px; display: grid; gap: 12px; }
+#messaggio { font-weight: 600; color: var(--giallo); }
+#messaggio:empty { display: none; }
+
+/* ---------- Risultato ---------- */
+#risultato { padding-block: 30px 10px; display: grid; gap: 22px; }
+#risultato[hidden], .suggerimenti[hidden] { display: none; }
+.affiancati { display: grid; gap: 22px; }
+
+.riga { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 9px 0; }
+.riga strong { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.riga small { display: block; font-size: 14px; color: var(--grigio); line-height: 1.35; }
+
+.avviso { background: var(--giallo-chiaro); border-radius: 8px; padding: 12px 14px; }
+
+/* Un riquadro per squadra: in alto il giudizio, sotto i numeri */
+.tabellone { background: var(--notte); color: #fff; border-radius: 16px; overflow: hidden; overflow-wrap: anywhere; }
+.tabellone .testa { background: var(--colore); padding: 18px 18px 20px; display: grid; gap: 6px; }
+.giudizio { font-size: 34px; }
+.convenienza { font-size: 20px; font-weight: 600; }
+.cambio { display: grid; grid-template-columns: 1fr 1fr; background: var(--notte-scura); }
+.cambio .riga { display: block; padding: 14px 18px; }
+.cambio .riga + .riga { border-left: 1px solid var(--notte-linea); }
+.cambio span { display: block; font-size: 14px; }
+.cambio strong { font-size: 40px; }
+.esce strong, .tabellone .giu strong { color: var(--esce); }
+.entra strong, .tabellone .su strong { color: var(--entra); }
+.perche { padding: 16px 18px 12px; }
+.perche p { margin: 2px 0 10px; }
+.perche .riga { border-top: 1px solid var(--notte-linea); }
+
+.conguaglio { background: var(--giallo); border-radius: 16px; padding: 18px; display: grid; gap: 6px; overflow-wrap: anywhere; }
+.conguaglio .frase { font-size: 28px; }
+.conguaglio .nota { color: var(--testo); }
+
+.scheda-valore { overflow-wrap: anywhere; }
+.scheda-valore h4 { font-size: 20px; padding-bottom: 6px; }
+.scheda-valore .riga { border-top: 1px solid var(--linea); }
+.scheda-valore .su strong { color: var(--verde-scuro); }
+.scheda-valore .giu strong { color: var(--rosso-scuro); }
+.scheda-valore .totale { border-top: 2px solid var(--viola); color: var(--viola); font-weight: 700; font-size: 18px; }
+
+footer { padding-block: 22px 36px; color: var(--grigio); font-size: 14px; }
+
+/* ---------- Schermi larghi: le due squadre una accanto all'altra ---------- */
+@media (min-width: 760px) {
+  .testata { grid-template-columns: minmax(0, 1fr) auto; column-gap: 40px; padding-block: 36px 32px; }
+  .testata > * { grid-column: 1; }
+  .testata .frecce { grid-column: 2; grid-row: 1 / span 4; align-self: center; width: 340px; }
+  #squadre, .affiancati { grid-template-columns: 1fr 1fr; }
+  #squadre { --bordo-esterno: max(16px, calc((100vw - 1080px) / 2)); }
+  .squadra { padding: 0 32px 22px; }
+  .squadra h2 { margin-inline: -32px; padding: 16px 32px; }
+  .squadra-a.squadra { padding-left: var(--bordo-esterno); }
+  .squadra-a h2 { margin-left: calc(-1 * var(--bordo-esterno)); padding-left: var(--bordo-esterno); }
+  .squadra-b.squadra { padding-right: var(--bordo-esterno); }
+  .squadra-b h2 { margin-right: calc(-1 * var(--bordo-esterno)); padding-right: var(--bordo-esterno); }
+  .lega .quattro { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .principale { width: auto; justify-self: center; min-width: 340px; }
+  #messaggio { text-align: center; }
+}

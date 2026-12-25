@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Conviene lo scambio?</title>
+  <meta name="description" content="Calcola quanto conviene uno scambio al fantacalcio tra due squadre della stessa lega.">
+  <meta name="theme-color" content="#3b369e">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <header class="testata">
+    <!-- Le due frecce dello scambio: ognuna ha il colore di una squadra -->
+    <svg class="frecce" viewBox="0 0 340 160" fill="none" stroke-width="22" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path class="va" d="M14 40H312M286 14l26 26-26 26"/>
+      <path class="viene" d="M326 120H28M54 94L28 120l26 26"/>
+    </svg>
+    <h1>Conviene lo scambio?</h1>
+    <p>Inserisci chi cede chi: l'app dice a ciascuna squadra quanto ci guadagna o ci perde, in crediti.</p>
+    <div class="pulsanti">
+      <button type="button" id="carica-esempio" class="secondario">Carica l'esempio</button>
+      <button type="button" id="svuota" class="secondario">Svuota lo scambio</button>
+    </div>
+    <p class="nota">L'esempio sostituisce tutto quello che hai scritto, anche i dati della lega.</p>
+  </header>
+
+  <!-- novalidate: i controlli li fa app.js, con messaggi in italiano -->
+  <form id="modulo" novalidate>
+
+    <!-- DATI DELLA LEGA -->
+    <details class="lega" id="lega">
+      <summary>Dati della lega <span id="riassunto-lega"></span></summary>
+      <div class="griglia">
+        <label class="campo"><span>Crediti iniziali per squadra</span>
+          <input data-lega="crediti" inputmode="numeric" autocomplete="off"></label>
+        <label class="campo"><span>Recupero se lascia la Serie A (% dell'FVMp)</span>
+          <input data-lega="recupero" inputmode="decimal" autocomplete="off"></label>
+      </div>
+      <h3>Fantamedia di riferimento per ruolo</h3>
+      <p class="nota">È la fantamedia "normale" di quel ruolo. I valori già scritti sono indicativi.</p>
+      <div class="griglia quattro">
+        <label class="campo"><span>Portieri</span>
+          <input data-lega="rifP" inputmode="decimal" autocomplete="off"></label>
+        <label class="campo"><span>Difensori</span>
+          <input data-lega="rifD" inputmode="decimal" autocomplete="off"></label>
+        <label class="campo"><span>Centrocampisti</span>
+          <input data-lega="rifC" inputmode="decimal" autocomplete="off"></label>
+        <label class="campo"><span>Attaccanti</span>
+          <input data-lega="rifA" inputmode="decimal" autocomplete="off"></label>
+      </div>
+      <!-- Compare solo se è stato caricato il file delle statistiche -->
+      <button type="button" id="usa-medie" class="secondario" hidden></button>
+    </details>
+
+    <!-- FILE EXCEL DI FANTACALCIO.IT -->
+    <details class="lega" id="file">
+      <summary>File Excel dei giocatori <span id="riassunto-file"></span></summary>
+      <p class="nota">Carica i file di Fantacalcio.it (Quotazioni, Statistiche, Griglia portieri), anche tutti insieme. Poi basta scrivere il nome di un giocatore: ruolo, FVM, fantamedia e presenze si riempiono da soli. I file restano su questo dispositivo.</p>
+      <div class="pulsanti">
+        <label class="bottone secondario">Scegli i file<input type="file" id="scegli-file" accept=".xlsx" multiple></label>
+        <button type="button" id="togli-file" class="secondario" hidden>Togli i file</button>
+      </div>
+      <ul id="stato-file"></ul>
+      <p id="messaggio-file" role="status"></p>
+    </details>
+
+    <!-- LE DUE SQUADRE: app.js le crea copiando "modello-squadra" -->
+    <div id="squadre"></div>
+
+    <div class="azione">
+      <button type="submit" class="principale">Calcola lo scambio</button>
+      <p id="messaggio" role="alert"></p>
+    </div>
+  </form>
+
+  <!-- RISULTATO: lo riempie app.js -->
+  <main id="risultato" hidden tabindex="-1"></main>
+
+  <footer>
+    <p>Il risultato è una stima, non una certezza: aiuta a ragionare, poi decidi tu. I dati restano solo in questo browser.</p>
+  </footer>
+
+
+  <!-- MODELLO DI UNA SQUADRA -->
+  <template id="modello-squadra">
+    <section class="squadra">
+      <h2></h2>
+      <label class="campo"><span>Nickname (non il nome vero)</span>
+        <input data-squadra="nickname" maxlength="20" autocomplete="off"></label>
+
+      <h3>Giocatore che cede</h3>
+      <div class="giocatori"></div>
+
+      <label class="campo"><span>Crediti che aggiunge allo scambio</span>
+        <input data-squadra="crediti" inputmode="decimal" autocomplete="off" placeholder="0"></label>
+
+      <details class="bisogni">
+        <summary>Di quali ruoli ha bisogno?</summary>
+        <p class="nota">Con un bisogno alto i giocatori di quel ruolo valgono il 10% in più per questa squadra, con uno basso il 10% in meno.</p>
+        <div class="griglia quattro">
+          <label class="campo"><span>Portieri</span>
+            <select data-squadra="bisognoP"><option value="basso">Basso</option><option value="normale" selected>Normale</option><option value="alto">Alto</option></select></label>
+          <label class="campo"><span>Difensori</span>
+            <select data-squadra="bisognoD"><option value="basso">Basso</option><option value="normale" selected>Normale</option><option value="alto">Alto</option></select></label>
+          <label class="campo"><span>Centrocampisti</span>
+            <select data-squadra="bisognoC"><option value="basso">Basso</option><option value="normale" selected>Normale</option><option value="alto">Alto</option></select></label>
+          <label class="campo"><span>Attaccanti</span>
+            <select data-squadra="bisognoA"><option value="basso">Basso</option><option value="normale" selected>Normale</option><option value="alto">Alto</option></select></label>
+        </div>
+      </details>
+    </section>
+  </template>
+
+  <!-- MODELLO DI UN GIOCATORE -->
+  <template id="modello-giocatore">
+    <div class="giocatore">
+      <div class="griglia">
+        <label class="campo"><span>Nome</span>
+          <input data-giocatore="nome" maxlength="40" autocomplete="off"></label>
+        <label class="campo"><span>Ruolo</span>
+          <select data-giocatore="ruolo">
+            <option value="">Scegli</option>
+            <option value="P">Portiere</option>
+            <option value="D">Difensore</option>
+            <option value="C">Centrocampista</option>
+            <option value="A">Attaccante</option>
+          </select></label>
+      </div>
+      <!-- I giocatori trovati nei file mentre scrivi il nome -->
+      <div class="suggerimenti" hidden></div>
+      <input type="hidden" data-giocatore="id">
+      <p class="nota provenienza"></p>
+      <div class="griglia tre">
+        <label class="campo"><span>FVM (su 1000)</span>
+          <input data-giocatore="fvm" inputmode="decimal" autocomplete="off"></label>
+        <label class="campo"><span>Fantamedia</span>
+          <input data-giocatore="fantamedia" inputmode="decimal" autocomplete="off"></label>
+        <label class="campo"><span>Presenze a voto</span>
+          <input data-giocatore="presenze" inputmode="numeric" autocomplete="off"></label>
+      </div>
+      <h4>Rischio cessione</h4>
+      <p class="nota">Guarda le voci di mercato su Transfermarkt e scrivi le percentuali. pI è per chi cambia squadra ma resta in Serie A. Se non le sai, lascia vuoto.</p>
+      <div class="griglia">
+        <label class="campo"><span>pE: lascia la Serie A (%)</span>
+          <input data-giocatore="pE" inputmode="decimal" autocomplete="off"></label>
+        <label class="campo"><span>pI: cambia squadra (%)</span>
+          <input data-giocatore="pI" inputmode="decimal" autocomplete="off"></label>
+      </div>
+      <!-- AIUTO: calcola pE e pI dalle voci di mercato lette su Transfermarkt -->
+      <details class="aiuto">
+        <summary>Aiutami con pE e pI</summary>
+        <p class="nota">Cerca il giocatore su <a class="cerca" href="https://www.transfermarkt.it/" target="_blank" rel="noopener">Transfermarkt</a>. Se nessuna squadra lo vuole, premi il pulsante qui sotto. Altrimenti compila una riga per ogni squadra: scrivi la percentuale oppure scegli a che punto è la trattativa.</p>
+        <button type="button" class="secondario nessuna-voce">Nessuna voce su di lui</button>
+        <div class="voci"></div>
+        <button type="button" class="secondario aggiungi-voce">Aggiungi un'altra squadra</button>
+        <p class="nota avviso-mercato"></p>
+        <p class="esito-voci" role="status"></p>
+      </details>
+      <label class="campo"><span>Percentuali aggiornate il</span>
+        <input data-giocatore="data" type="date"></label>
+    </div>
+  </template>
+
+  <!-- MODELLO DI UNA VOCE DI MERCATO (una squadra che vuole il giocatore) -->
+  <template id="modello-voce">
+    <div class="voce">
+      <label class="campo"><span>Dove andrebbe</span>
+        <select data-voce="dove">
+          <option value="E">Fuori dalla Serie A</option>
+          <option value="I">In un'altra squadra di Serie A</option>
+        </select></label>
+      <div class="griglia">
+        <label class="campo"><span>A che punto è</span>
+          <select data-voce="stato">
+            <option value="">Scegli</option>
+            <option value="voce">Solo una voce</option>
+            <option value="trattativa">Trattativa</option>
+            <option value="accordo">Accordo vicino</option>
+          </select></label>
+        <label class="campo"><span>Probabilità (%)</span>
+          <input data-voce="percentuale" inputmode="decimal" autocomplete="off"></label>
+      </div>
+      <button type="button" class="togli-voce">Togli questa squadra</button>
+    </div>
+  </template>
+
+  <script src="app.js"></script>
+</body>
+</html>
